@@ -755,6 +755,16 @@ export default function App() {
       {/* --- NOTIFICACIÓN ANIMADA --- */}
       <Notification notification={notification} closeNotification={closeNotification} />
 
+      {/* --- MODAL DE AUTENTICACIÓN --- */}
+      {showAuthModal && (
+        <AuthModal
+          showAuthModal={showAuthModal}
+          setShowAuthModal={setShowAuthModal}
+          showNotification={showNotification}
+          isMaintenanceMode={false}
+        />
+      )}
+
       {authError && (
         <div className="bg-red-500 text-white p-3 text-center text-sm font-bold flex items-center justify-center gap-2 sticky top-0 z-[60]">
           <AlertTriangle size={18} /> Error de Conexión: {authError}
