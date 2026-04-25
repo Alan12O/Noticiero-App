@@ -6,6 +6,8 @@ import { SITE_CONFIG } from '../config/constants';
 export default function Header({
     handleAdminTrigger,
     isAdmin,
+    isApproved,
+    requireAuthToPost,
     isEditMode,
     setIsEditMode,
     signOut,
@@ -17,7 +19,7 @@ export default function Header({
     const location = useLocation();
 
     // Determina si se debe mostrar el botón de Redacción
-    const canShowRedaccion = !SITE_CONFIG.requireLoginToWrite || isApproved;
+    const canShowRedaccion = !requireAuthToPost || isApproved;
 
     return (
         <header className="bg-white shadow-md border-b border-gray-200 sticky top-0 z-30">

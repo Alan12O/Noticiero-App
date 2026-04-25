@@ -14,9 +14,5 @@ export const SITE_CONFIG = {
     primaryBg: "bg-blue-900",       // Fondo principal (botones, headers)
     primaryText: "text-blue-900",   // Texto principal destacado
     primaryHoverBg: "hover:bg-blue-800", // Efecto hover principal
-  },
-
-  // Controla si cualquier persona puede escribir noticias (false) 
-  // o si se requiere iniciar sesión y estar aprobado (true)
-  requireLoginToWrite: true
+  }
 };

@@ -794,6 +794,7 @@ export default function App() {
         handleAdminTrigger={handleAdminTrigger}
         isAdmin={isAdmin}
         isApproved={isApproved}
+        requireAuthToPost={requireAuthToPost}
         isEditMode={isEditMode}
         setIsEditMode={setIsEditMode}
         signOut={signOut}
@@ -807,6 +808,7 @@ export default function App() {
         setIsOpen={setSidebarOpen}
         isAdmin={isAdmin}
         isApproved={isApproved}
+        requireAuthToPost={requireAuthToPost}
         handleAdminTrigger={handleAdminTrigger}
       />
 

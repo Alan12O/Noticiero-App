@@ -3,11 +3,11 @@ import { Link, useLocation } from 'react-router-dom';
 import { X, Cloud, LogIn, Home, Users, PlusCircle } from 'lucide-react';
 import { SITE_CONFIG } from '../config/constants';
 
-export default function Sidebar({ isOpen, setIsOpen, isAdmin, isApproved, handleAdminTrigger }) {
+export default function Sidebar({ isOpen, setIsOpen, isAdmin, isApproved, requireAuthToPost, handleAdminTrigger }) {
     const location = useLocation();
 
     // Determina si se debe mostrar el botón de Redacción
-    const canShowRedaccion = !SITE_CONFIG.requireLoginToWrite || isApproved;
+    const canShowRedaccion = !requireAuthToPost || isApproved;
 
     if (!isOpen) return null;
 
