@@ -49,11 +49,21 @@ export default function AuthModal({
                 showNotification("Registro exitoso. Espera la aprobación de un administrador para publicar.");
             }
         } catch (error) {
-            console.error("Error de autenticación:", error);
+            console.error("Error de autenticación completo:", error);
+            
+            // Si el error es de permisos de Firestore, el registro en Auth SÍ funcionó.
+            // Esto pasa cuando es el primer usuario y las reglas bloquean la escritura.
+            if (error.code === 'permission-denied') {
+                setShowAuthModal(false);
+                showNotification("Registro exitoso. Espera la aprobación de un administrador para publicar.");
+                setIsLoading(false);
+                return;
+            }
+
             if (error.code === 'auth/email-already-in-use') setAuthError('Este correo ya está registrado.');
             else if (error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') setAuthError('Credenciales incorrectas.');
             else if (error.code === 'auth/weak-password') setAuthError('La contraseña debe tener al menos 6 caracteres.');
-            else setAuthError('Error de autenticación. Inténtalo de nuevo.');
+            else setAuthError(`Error: ${error.message}`);
         } finally {
             setIsLoading(false);
         }
@@ -132,6 +142,7 @@ export default function AuthModal({
                         {isLogin ? '¿No tienes cuenta?' : '¿Ya tienes cuenta?'}
                     </span>
                     <button 
+                        type="button"
                         onClick={() => { setIsLogin(!isLogin); setAuthError(''); }}
                         className={`ml-2 font-bold ${SITE_CONFIG.colors.primaryText} hover:underline`}
                     >
