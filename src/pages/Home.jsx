@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Loader2, FileText } from 'lucide-react';
+import { Loader2, FileText, TrendingUp, Clock } from 'lucide-react';
 import ArticleCard from '../components/ArticleCard';
 import { SITE_CONFIG } from '../config/constants';
 
@@ -23,8 +23,43 @@ export default function Home({
         window.scrollTo(0, 0);
     }, []);
 
+    // Filtrar y ordenar los artículos por número de comentarios para la sección Relevantes
+    const relevantArticles = [...articles]
+        .filter(a => a.comments && a.comments.length > 0)
+        .sort((a, b) => b.comments.length - a.comments.length)
+        .slice(0, 3);
+
     return (
         <div className="animate-in fade-in duration-500 flex flex-col min-h-[calc(100vh-200px)]">
+            
+            {/* SECCIÓN RELEVANTES */}
+            {!loading && relevantArticles.length > 0 && (
+                <div className="mb-12 bg-gray-100 p-6 rounded-2xl">
+                    <div className="flex items-center gap-2 mb-6">
+                        <TrendingUp className="text-red-500" size={28} />
+                        <h2 className="text-2xl font-black text-gray-800 tracking-tight uppercase">Relevantes</h2>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        {relevantArticles.map((article) => (
+                            <ArticleCard
+                                key={`rel-${article.id}`}
+                                article={article}
+                                isAdmin={isAdmin}
+                                isEditMode={isEditMode}
+                                canManageArticle={canManageArticle}
+                                handleEdit={handleEdit}
+                                handleDelete={handleDelete}
+                            />
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            <div className="flex items-center gap-2 mb-6 border-b pb-2">
+                <Clock className="text-blue-500" size={24} />
+                <h2 className="text-2xl font-black text-gray-800 tracking-tight uppercase">Más Recientes</h2>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 flex-grow">
                 {loading ? (
                     // ESQUELETOS DE CARGA (SKELETONS)
