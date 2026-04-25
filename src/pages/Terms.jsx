@@ -1,15 +1,16 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
+import { SITE_CONFIG } from '../config/constants';
 
-export default function Terms({ ntrText, ntrBlue }) {
+export default function Terms() {
     return (
         <div className="max-w-3xl mx-auto bg-white rounded-xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-bottom-8 duration-500 p-8 md:p-12 mb-12">
             <Link to="/" className="mb-8 flex flex-wrap items-center gap-2 text-gray-500 hover:text-blue-900 transition-colors font-bold">
                 <ArrowLeft size={20} /> Volver al inicio
             </Link>
 
-            <h1 className={`text-3xl md:text-4xl font-black mb-8 ${ntrText} border-b pb-4`}>Términos y Condiciones de Uso y Aviso Legal</h1>
+            <h1 className={`text-3xl md:text-4xl font-black mb-8 ${SITE_CONFIG.colors.primaryText} border-b pb-4`}>Términos y Condiciones de Uso y Aviso Legal</h1>
 
             <div className="prose prose-lg text-gray-700 max-w-none space-y-6">
                 <p>Bienvenido al portal de <strong>Avisos Ciudadanos</strong>. Al acceder, navegar y utilizar esta plataforma, aceptas estar sujeto a las siguientes disposiciones legales. Si no estás de acuerdo con ellas, te invitamos a abandonar el sitio.</p>
@@ -39,7 +40,7 @@ export default function Terms({ ntrText, ntrBlue }) {
             </div>
 
             <div className="mt-12 pt-8 border-t text-center">
-                <Link to="/" className={`${ntrBlue} text-white px-8 py-3 rounded-full font-bold shadow-lg hover:shadow-xl hover:scale-105 transition-all inline-block`}>
+                <Link to="/" className={`${SITE_CONFIG.colors.primaryBg} text-white px-8 py-3 rounded-full font-bold shadow-lg hover:shadow-xl hover:scale-105 transition-all inline-block`}>
                     Volver al inicio
                 </Link>
             </div>

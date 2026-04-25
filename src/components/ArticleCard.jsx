@@ -1,11 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Calendar, MessageSquare, Edit, Trash2 } from 'lucide-react';
+import { SITE_CONFIG } from '../config/constants';
 
 export default function ArticleCard({
     article,
-    ntrBlue,
-    ntrText,
     isAdmin,
     isEditMode,
     canManageArticle,
@@ -17,7 +16,7 @@ export default function ArticleCard({
             <Link to={`/noticia/${article.id}`} aria-label={`Leer nota completa sobre: ${article.title}`} className="block h-full cursor-pointer flex-grow flex flex-col">
                 <div className="relative h-56 overflow-hidden">
                     <img src={article.image} alt={article.title} className="w-full h-full object-cover transition-transform group-hover:scale-105" style={{ objectPosition: `center ${article.imagePosition ?? 50}%` }} />
-                    <div className="absolute top-4 left-4"><span className={`${ntrBlue} text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg uppercase`}>{article.category}</span></div>
+                    <div className="absolute top-4 left-4"><span className={`${SITE_CONFIG.colors.primaryBg} text-white text-xs font-bold px-3 py-1 rounded-full shadow-lg uppercase`}>{article.category}</span></div>
                 </div>
                 <div className="p-6 flex-grow flex flex-col justify-between">
                     <div>
@@ -31,7 +30,7 @@ export default function ArticleCard({
                     </div>
                     <div className="pt-4 border-t flex justify-between items-center mt-auto">
                         <div className="flex items-center gap-4">
-                            <span className={`text-sm font-bold ${ntrText} flex items-center`}>Leer nota completa</span>
+                            <span className={`text-sm font-bold ${SITE_CONFIG.colors.primaryText} flex items-center`}>Leer nota completa</span>
                             <div className="flex items-center text-gray-400 text-xs gap-1"><MessageSquare size={14} /><span>{(article.comments || []).length}</span></div>
                         </div>
                         {(isAdmin || isEditMode) && canManageArticle(article) && (

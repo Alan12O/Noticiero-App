@@ -2,12 +2,11 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, FileText } from 'lucide-react';
 import ArticleCard from '../components/ArticleCard';
+import { SITE_CONFIG } from '../config/constants';
 
 export default function Home({
     loading,
     articles,
-    ntrBlue,
-    ntrText,
     isAdmin,
     isEditMode,
     canManageArticle,
@@ -56,8 +55,6 @@ export default function Home({
                         <ArticleCard
                             key={article.id}
                             article={article}
-                            ntrBlue={ntrBlue}
-                            ntrText={ntrText}
                             isAdmin={isAdmin}
                             isEditMode={isEditMode}
                             canManageArticle={canManageArticle}
@@ -102,12 +99,12 @@ export default function Home({
                                 setMaxAutoLoadPages(prev => prev + 4);
                                 fetchNextPage();
                             }}
-                            className={`${ntrBlue} text-white px-8 py-3 rounded-full font-bold shadow-lg hover:shadow-xl hover:scale-105 transition-all outline-none`}
+                            className={`${SITE_CONFIG.colors.primaryBg} text-white px-8 py-3 rounded-full font-bold shadow-lg hover:shadow-xl hover:scale-105 transition-all outline-none`}
                         >
                             Ver Siguiente Página
                         </button>
                     ) : (
-                        <Loader2 className={`animate-spin text-blue-900 ${loadedPages >= maxAutoLoadPages ? 'hidden' : 'block'}`} size={32} />
+                        <Loader2 className={`animate-spin ${SITE_CONFIG.colors.primaryText} ${loadedPages >= maxAutoLoadPages ? 'hidden' : 'block'}`} size={32} />
                     )}
                 </div>
             )}

@@ -2,7 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Maximize2, User, Calendar, Lock, Edit, MessageSquare, ImageIcon, X, Trash2, Loader2 } from 'lucide-react';
 import { getFirestore, doc, getDoc } from 'firebase/firestore';
-import ArticleCard from '../components/ArticleCard'; // Importante para renderizar las últimas noticias
+import ArticleCard from '../components/ArticleCard';
+import { SITE_CONFIG } from '../config/constants';
 
 // Skeleton de una línea de texto
 const SkeletonLine = ({ w = 'w-full' }) => (
@@ -48,8 +49,6 @@ export default function ArticleView({
     selectedArticle: initialArticle,
     currentUser,
     liveArticles = [], // Recibimos todas las noticias para filtrar las últimas
-    ntrBlue,
-    ntrText,
     isAdmin,
     isEditMode,
     canManageArticle,
@@ -188,7 +187,7 @@ export default function ArticleView({
 
                             {/* --- SECCIÓN DE COMENTARIOS --- */}
                             <div className="border-t border-gray-200 pt-10">
-                                <h3 className={`text-2xl font-bold ${ntrText} mb-8 flex items-center gap-2`}>
+                                <h3 className={`text-2xl font-bold ${SITE_CONFIG.colors.primaryText} mb-8 flex items-center gap-2`}>
                                     <MessageSquare /> Comentarios ({selectedArticle.comments?.length || 0})
                                 </h3>
 
@@ -360,7 +359,7 @@ export default function ArticleView({
                                             )}
                                         </div>
                                     </div>
-                                    <button type="submit" disabled={isCompressingComment} className={`${ntrBlue} text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-800 transition-colors disabled:opacity-50`}>Enviar Comentario</button>
+                                    <button type="submit" disabled={isCompressingComment} className={`${SITE_CONFIG.colors.primaryBg} text-white px-6 py-2 rounded-lg font-bold hover:shadow-lg transition-colors disabled:opacity-50`}>Enviar Comentario</button>
                                 </form>
                             </div>
                         </div>
@@ -369,7 +368,7 @@ export default function ArticleView({
                     {/* --- SECCIÓN DE ÚLTIMAS NOTICIAS --- */}
                     {relatedArticles.length > 0 && (
                         <div className="mt-16 pt-10 border-t-4 border-gray-100 mb-12 px-6 pb-6 bg-white rounded-xl shadow-xl overflow-hidden animate-in fade-in slide-in-from-right-8 duration-500">
-                            <h3 className={`text-2xl font-bold ${ntrText} mb-8 flex items-center gap-2`}>
+                            <h3 className={`text-2xl font-bold ${SITE_CONFIG.colors.primaryText} mb-8 flex items-center gap-2`}>
                                 Últimas noticias
                             </h3>
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -377,8 +376,6 @@ export default function ArticleView({
                                     <ArticleCard
                                         key={article.id}
                                         article={article}
-                                        ntrBlue={ntrBlue}
-                                        ntrText={ntrText}
                                         isAdmin={isAdmin}
                                         isEditMode={isEditMode}
                                         canManageArticle={() => false} // Evitamos editar desde la tarjeta de sugerencias

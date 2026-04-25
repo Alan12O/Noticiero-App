@@ -20,10 +20,15 @@ import Terms from './pages/Terms';
 import Home from './pages/Home';
 import ArticleView from './pages/ArticleView';
 import Editor from './pages/Editor';
+import Weather from './pages/Weather';
+import AdminUsers from './pages/AdminUsers';
 import Notification from './components/Notification';
-import LoginModal from './components/LoginModal';
+import AuthModal from './components/AuthModal';
 import Header from './components/Header';
 import ArticleCard from './components/ArticleCard';
+import Sidebar from './components/Sidebar';
+
+import { SITE_CONFIG } from './config/constants';
 
 // --- 2. CONFIGURACIÓN DE FIREBASE ---
 const firebaseConfig = {
@@ -57,6 +62,8 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [currentUser, setCurrentUser] = useState(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isApproved, setIsApproved] = useState(false);
+  const [requireAuthToPost, setRequireAuthToPost] = useState(true);
   const [isEditMode, setIsEditMode] = useState(false);
   const [activeAiBlockId, setActiveAiBlockId] = useState(null);
   const [authError, setAuthError] = useState(null);
@@ -83,14 +90,12 @@ export default function App() {
 
   const [isMaintenance, setIsMaintenance] = useState(false);
   const [checkingMaintenance, setCheckingMaintenance] = useState(true);
-  const [showLoginModal, setShowLoginModal] = useState(false);
-  const [passwordInput, setPasswordInput] = useState('');
-  const [loginError, setLoginError] = useState('');
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [selectedArticle, setSelectedArticle] = useState(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
-  const [showNtrLogo, setShowNtrLogo] = useState(false);
   const [fullScreenImage, setFullScreenImage] = useState(null);
 
   // Estados del Formulario (Noticia)
@@ -120,9 +125,6 @@ export default function App() {
   const commentAvatarInputRef = useRef(null); // NUEVO REF
   const editCommentAvatarInputRef = useRef(null); // NUEVO REF
   const contentFileInputRefs = useRef({});
-
-  const ntrBlue = "bg-blue-900";
-  const ntrText = "text-blue-900";
 
   // --- LÓGICA PARA MOSTRAR NOTIFICACIONES ---
   const showNotification = (message, type = 'success') => {
@@ -281,20 +283,28 @@ export default function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user) {
-        // Usuario conectado (admin con email o visitante anónimo)
         setCurrentUser(user);
-        setIsAdmin(user.email === "admin@ntrzacatecas.com");
+        
+        // Obtener datos del usuario desde Firestore
+        try {
+            const userDoc = await getDoc(doc(db, 'users', user.uid));
+            if (userDoc.exists()) {
+                const userData = userDoc.data();
+                setIsAdmin(userData.role === 'admin');
+                setIsApproved(userData.status === 'approved' || userData.role === 'admin');
+            } else {
+                setIsAdmin(false);
+                setIsApproved(false);
+            }
+        } catch (error) {
+            console.error("Error al obtener datos del usuario:", error);
+        }
+
         setAuthError(null);
       } else {
-        // Sin sesión: iniciar sesión anónima automáticamente
-        // Esto da un UID único a cada visitante para poder publicar y comentar
-        try {
-          await signInAnonymously(auth);
-        } catch (err) {
-          console.error("Error al iniciar sesión anónima:", err);
-          setCurrentUser(null);
-          setIsAdmin(false);
-        }
+        setCurrentUser(null);
+        setIsAdmin(false);
+        setIsApproved(false);
       }
     });
     return () => unsubscribe();
@@ -399,9 +409,14 @@ export default function App() {
   useEffect(() => {
     const configRef = doc(db, "config", "general");
     const unsubscribe = onSnapshot(configRef, (docSnap) => {
-      const isMaint = docSnap.exists() && docSnap.data().isMaintenanceMode === true;
+      const data = docSnap.exists() ? docSnap.data() : {};
+      const isMaint = data.isMaintenanceMode === true;
       setIsMaintenance(isMaint);
       setCheckingMaintenance(false);
+      
+      if (data.requireAuthToPost !== undefined) {
+        setRequireAuthToPost(data.requireAuthToPost);
+      }
 
       // LIMPIEZA DE ALMACENAMIENTO LOCAL SI ENTRA EN MANTENIMIENTO (CONSERVANDO myPosts)
       if (isMaint) {
@@ -429,22 +444,20 @@ export default function App() {
 
   useEffect(() => {
     // Título de la página
-    document.title = showNtrLogo ? "NTR Zacatecas" : "Avisos Ciudadanos";
+    document.title = SITE_CONFIG.appName;
     // Lógica para cambiar el logo...
     const updateFavicon = () => {
       const link = document.querySelector("link[rel*='icon']") || document.createElement('link');
       link.type = 'image/x-icon';
       link.rel = 'shortcut icon';
-      link.href = showNtrLogo
-        ? "https://www.google.com/s2/favicons?sz=64&domain=ntrzacatecas.com"
-        : "https://cdn-icons-png.flaticon.com/512/1042/1042680.png";
+      link.href = "https://cdn-icons-png.flaticon.com/512/1042/1042680.png";
 
       if (!document.querySelector("link[rel*='icon']")) {
         document.getElementsByTagName('head')[0].appendChild(link);
       }
     };
     updateFavicon();
-  }, [showNtrLogo]);
+  }, []);
 
   // --- MANEJADORES ---
   const canManageArticle = (article) => {
@@ -452,11 +465,6 @@ export default function App() {
     if (myPosts.includes(article.id)) return true;
     if (currentUser && article.creatorId === currentUser.uid) return true;
     return false;
-  };
-
-  const handleLogoClick = (e) => {
-    if (e.detail === 3) { e.preventDefault(); setShowNtrLogo(!showNtrLogo); }
-    else { navigate('/'); }
   };
 
   const handleAdminTrigger = (e) => {
@@ -467,27 +475,7 @@ export default function App() {
         showNotification("Sesión cerrada correctamente");
       }
     } else {
-      setShowLoginModal(true);
-      setLoginError('');
-      setPasswordInput('');
-    }
-  };
-
-  const submitLogin = async (e) => {
-    e.preventDefault();
-    try {
-      await signInWithEmailAndPassword(auth, "admin@ntrzacatecas.com", passwordInput);
-      setShowLoginModal(false);
-      setIsEditMode(false);
-      showNotification("Sesión iniciada como Administrador");
-    } catch {
-      if (passwordInput === "administrador") {
-        setIsAdmin(true);
-        setShowLoginModal(false);
-        showNotification("Modo edición activado localmente");
-      } else {
-        setLoginError("Contraseña incorrecta.");
-      }
+      setShowAuthModal(true);
     }
   };
 
@@ -542,6 +530,12 @@ export default function App() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!title || contentBlocks.length === 0 || !currentUser) return;
+    
+    if (requireAuthToPost && !isApproved && !isAdmin) {
+      showNotification("No tienes permisos para publicar noticias", "error");
+      return;
+    }
+
     setIsSubmitting(true);
     const finalImage = image || "https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=800&auto=format&fit=crop&q=60";
     try {
@@ -727,26 +721,27 @@ export default function App() {
   if (isMaintenance) {
     return (
       <div className="min-h-screen bg-gray-900 flex flex-col items-center justify-center p-4 text-center relative">
-        {showLoginModal && (
-          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-white rounded-xl shadow-2xl p-8 w-full max-w-sm">
-              <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2 mb-6"><Lock className="text-blue-900" /> Admin</h3>
-              <form onSubmit={submitLogin}>
-                <input type="password" value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} className="w-full p-3 border rounded-lg mb-4" placeholder="••••••••" autoFocus />
-                {loginError && <p className="text-red-500 text-sm mb-4">{loginError}</p>}
-                <button type="submit" className={`w-full ${ntrBlue} text-white font-bold py-3 rounded-lg`}>Acceder</button>
-              </form>
-            </div>
-          </div>
+        {showAuthModal && (
+          <AuthModal
+            showAuthModal={showAuthModal}
+            setShowAuthModal={setShowAuthModal}
+            showNotification={showNotification}
+            isMaintenanceMode={true}
+          />
         )}
-        <div className={`${ntrBlue} px-6 py-4 rounded-2xl mb-8 flex flex-col items-center justify-center select-none`}>
-          <span className="font-sans text-5xl font-black text-white leading-none tracking-tight">AVISOS</span>
-          <span className="text-[0.8rem] text-white font-bold tracking-widest uppercase mt-2 opacity-90">CIUDADANOS</span>
+        <div className={`${SITE_CONFIG.colors.primaryBg} px-6 py-4 rounded-2xl mb-8 flex flex-col items-center justify-center select-none`}>
+          <span className="font-sans text-5xl font-black text-white leading-none tracking-tight">
+            {SITE_CONFIG.appName.split(' ')[0].toUpperCase()}
+          </span>
+          {SITE_CONFIG.appName.split(' ')[1] && (
+            <span className="text-[0.8rem] text-white font-bold tracking-widest uppercase mt-2 opacity-90">
+              {SITE_CONFIG.appName.split(' ').slice(1).join(' ').toUpperCase()}
+            </span>
+          )}
         </div>
         <Settings size={48} className="text-gray-500 mb-6 animate-spin" />
-        <h1 onDoubleClick={handleAdminTrigger} className="text-3xl font-bold text-white mb-4">Mantenimiento</h1>
+        <h1 onDoubleClick={handleAdminTrigger} className="text-3xl font-bold text-white mb-4 select-none">Mantenimiento</h1>
         <p className="text-gray-400">Regresa pronto.</p>
-        <button onClick={handleAdminTrigger} className="fixed bottom-2 right-2 opacity-20"><KeyRound size={16} /></button>
       </div>
     );
   }
@@ -770,26 +765,9 @@ export default function App() {
         </div>
       )}
 
-      {showLoginModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl p-8 w-full max-w-sm animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2"><Lock className="text-blue-900" /> Admin</h3>
-              <button onClick={() => setShowLoginModal(false)}><X size={24} /></button>
-            </div>
-            <form onSubmit={submitLogin}>
-              <input type="password" value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} className="w-full p-3 border rounded-lg mb-4" placeholder="••••••••" autoFocus />
-              {loginError && <p className="text-red-500 text-sm mb-4">{loginError}</p>}
-              <button type="submit" className={`w-full ${ntrBlue} text-white font-bold py-3 rounded-lg`}>Acceder</button>
-            </form>
-          </div>
-        </div>
-      )}
+
 
       <Header
-        showNtrLogo={showNtrLogo}
-        ntrBlue={ntrBlue}
-        handleLogoClick={handleLogoClick}
         handleAdminTrigger={handleAdminTrigger}
         isAdmin={isAdmin}
         isEditMode={isEditMode}
@@ -798,6 +776,13 @@ export default function App() {
         auth={auth}
         showNotification={showNotification}
         resetForm={resetForm}
+        setSidebarOpen={setSidebarOpen}
+      />
+      <Sidebar 
+        isOpen={sidebarOpen}
+        setIsOpen={setSidebarOpen}
+        isAdmin={isAdmin}
+        handleAdminTrigger={handleAdminTrigger}
       />
 
       <main className="max-w-6xl mx-auto px-4 py-8">
@@ -807,8 +792,6 @@ export default function App() {
             <Home
               loading={loading}
               articles={articles}
-              ntrBlue={ntrBlue}
-              ntrText={ntrText}
               isAdmin={isAdmin}
               isEditMode={isEditMode}
               canManageArticle={canManageArticle}
@@ -825,15 +808,18 @@ export default function App() {
 
           {/* --- PANTALLA TÉRMINOS Y CONDICIONES --- */}
           <Route path="/terminos" element={
-            <Terms ntrText={ntrText} ntrBlue={ntrBlue} />
+            <Terms />
+          } />
+
+          {/* --- PANTALLA DEL CLIMA --- */}
+          <Route path="/clima" element={
+            <Weather />
           } />
 
           {/* --- PANTALLA DE REDACCIÓN --- */}
           <Route path="/redaccion" element={
             <Editor
               editingId={editingId}
-              ntrText={ntrText}
-              ntrBlue={ntrBlue}
               handleSubmit={handleSubmit}
               title={title}
               setTitle={setTitle}
@@ -866,6 +852,8 @@ export default function App() {
               isAdmin={isAdmin}
               isEditMode={isEditMode}
               setIsEditMode={setIsEditMode}
+              isApproved={isApproved}
+              requireAuthToPost={requireAuthToPost}
             />
           } />
 
@@ -874,8 +862,6 @@ export default function App() {
             <ArticleView
               selectedArticle={selectedArticle}
               currentUser={currentUser}
-              ntrBlue={ntrBlue}
-              ntrText={ntrText}
               isAdmin={isAdmin}
               isEditMode={isEditMode}
               canManageArticle={canManageArticle}
@@ -917,9 +903,12 @@ export default function App() {
               handleEditCommentAvatarUpload={handleEditCommentAvatarUpload}
             />
           } />
+          {/* --- PANTALLA DE ADMIN USUARIOS --- */}
+          <Route path="/admin/usuarios" element={
+            <AdminUsers isAdmin={isAdmin} />
+          } />
         </Routes>
       </main>
-      <button onClick={handleAdminTrigger} className="fixed bottom-4 right-4 text-gray-300 opacity-20 hover:opacity-100 transition-opacity z-50"><KeyRound size={16} /></button>
     </div >
   );
 }

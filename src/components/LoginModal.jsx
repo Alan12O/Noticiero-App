@@ -1,5 +1,6 @@
 import React from 'react';
 import { Lock, X } from 'lucide-react';
+import { SITE_CONFIG } from '../config/constants';
 
 export default function LoginModal({
     showLoginModal,
@@ -8,7 +9,6 @@ export default function LoginModal({
     passwordInput,
     setPasswordInput,
     loginError,
-    ntrBlue,
     isMaintenanceMode = false
 }) {
     if (!showLoginModal) return null;
@@ -32,7 +32,7 @@ export default function LoginModal({
                         autoFocus
                     />
                     {loginError && <p className="text-red-500 text-sm mb-4">{loginError}</p>}
-                    <button type="submit" className={`w-full ${ntrBlue} text-white font-bold py-3 rounded-lg`}>Acceder</button>
+                    <button type="submit" className={`w-full ${SITE_CONFIG.colors.primaryBg} text-white font-bold py-3 rounded-lg`}>Acceder</button>
                 </form>
             </div>
         </div>

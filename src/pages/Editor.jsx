@@ -1,11 +1,10 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PlusCircle, Edit, Loader2, Upload, Trash2, AlignLeft, Sparkles, X, ImageIcon, ArrowUp, ArrowDown, Type, Send } from 'lucide-react';
+import { SITE_CONFIG } from '../config/constants';
 
 export default function Editor({
     editingId,
-    ntrText,
-    ntrBlue,
     handleSubmit,
     title,
     setTitle,
@@ -37,14 +36,38 @@ export default function Editor({
     currentUser,
     isAdmin,
     isEditMode,
-    setIsEditMode
+    setIsEditMode,
+    isApproved,
+    requireAuthToPost
 }) {
     const navigate = useNavigate();
+
+    const canPost = !requireAuthToPost || isApproved || isAdmin;
+
+    if (!canPost) {
+        return (
+            <div className="max-w-3xl mx-auto p-8 text-center bg-white rounded-xl shadow-md mt-10">
+                <div className="w-16 h-16 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <X size={32} />
+                </div>
+                <h2 className="text-2xl font-bold text-gray-800 mb-2">Acceso Restringido</h2>
+                <p className="text-gray-600 mb-6">
+                    Para publicar o editar noticias en este sitio, necesitas registrarte y esperar la aprobación de un administrador.
+                </p>
+                <button 
+                    onClick={() => navigate('/')} 
+                    className={`px-6 py-2 rounded-lg text-white font-bold transition-colors ${SITE_CONFIG.colors.primaryBg}`}
+                >
+                    Volver al inicio
+                </button>
+            </div>
+        );
+    }
 
     return (
         <div className="max-w-3xl mx-auto animate-in slide-in-from-bottom-4 duration-500">
             <div className="bg-white rounded-xl shadow-xl p-8 border border-gray-100">
-                <h2 className={`text-2xl font-bold flex items-center mb-6 ${ntrText}`}>{editingId ? <Edit size={28} className="mr-3" /> : <PlusCircle size={28} className="mr-3" />} Panel de Redacción</h2>
+                <h2 className={`text-2xl font-bold flex items-center mb-6 ${SITE_CONFIG.colors.primaryText}`}>{editingId ? <Edit size={28} className="mr-3" /> : <PlusCircle size={28} className="mr-3" />} Panel de Redacción</h2>
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="col-span-1 md:col-span-2"><label htmlFor="titleInput" className="block text-xs font-bold text-gray-500 uppercase mb-1">Titular</label><input id="titleInput" type="text" value={title} onChange={(e) => setTitle(e.target.value)} className="w-full p-4 bg-gray-50 border border-gray-200 rounded-lg font-bold text-lg outline-none focus:ring-2 focus:ring-blue-800" required /></div>
@@ -176,7 +199,7 @@ export default function Editor({
                         <button type="button" onClick={() => { resetForm(); navigate('/'); }} className="px-6 py-3 rounded-lg font-bold text-gray-500 hover:bg-gray-100 transition-colors" disabled={isSubmitting}>
                             Cancelar
                         </button>
-                        <button type="submit" disabled={isSubmitting || !currentUser} className={`flex-1 ${ntrBlue} text-white px-6 py-3 rounded-lg font-bold shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all flex justify-center items-center gap-2 ${isSubmitting ? 'opacity-70' : ''}`}>
+                        <button type="submit" disabled={isSubmitting || !currentUser} className={`flex-1 ${SITE_CONFIG.colors.primaryBg} text-white px-6 py-3 rounded-lg font-bold shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all flex justify-center items-center gap-2 ${isSubmitting ? 'opacity-70' : ''}`}>
                             {isSubmitting ? "Guardando..." : <><Send size={18} /> <span>{editingId ? "Actualizar Noticia" : "Publicar Noticia"}</span></>}
                         </button>
                     </div>
