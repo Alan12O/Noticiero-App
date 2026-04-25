@@ -16,6 +16,9 @@ export default function Header({
 }) {
     const location = useLocation();
 
+    // Determina si se debe mostrar el botón de Redacción
+    const canShowRedaccion = !SITE_CONFIG.requireLoginToWrite || isApproved;
+
     return (
         <header className="bg-white shadow-md border-b border-gray-200 sticky top-0 z-30">
             <div className="max-w-6xl mx-auto px-4 h-20 flex items-center justify-between">
@@ -41,9 +44,11 @@ export default function Header({
                         <Link to="/" className={`px-4 py-2 rounded-full font-bold text-sm transition-all flex items-center gap-2 ${location.pathname === '/' || location.pathname.startsWith('/noticia/') || location.pathname === '/terminos' ? 'bg-gray-100 ' + SITE_CONFIG.colors.primaryText : 'text-gray-500 hover:bg-gray-50'}`}>
                             <Home size={18} /> <span className="hidden sm:inline">Inicio</span>
                         </Link>
-                        <Link to="/redaccion" onClick={resetForm} className={`px-4 py-2 rounded-full font-bold text-sm transition-all flex items-center gap-2 ${location.pathname === '/redaccion' ? `${SITE_CONFIG.colors.primaryBg} text-white shadow-lg` : 'text-gray-500 hover:bg-gray-50'}`}>
-                            <PlusCircle size={18} /> <span className="hidden sm:inline">Redacción</span>
-                        </Link>
+                        {canShowRedaccion && (
+                            <Link to="/redaccion" onClick={resetForm} className={`px-4 py-2 rounded-full font-bold text-sm transition-all flex items-center gap-2 ${location.pathname === '/redaccion' ? `${SITE_CONFIG.colors.primaryBg} text-white shadow-lg` : 'text-gray-500 hover:bg-gray-50'}`}>
+                                <PlusCircle size={18} /> <span className="hidden sm:inline">Redacción</span>
+                            </Link>
+                        )}
                         {isAdmin && <button aria-label="Cerrar sesión" onClick={() => { signOut(auth); showNotification("Sesión cerrada", "error"); }} className="p-2 text-gray-400 hover:text-red-600"><LogOut size={18} /></button>}
                         {isEditMode && !isAdmin && <button aria-label="Salir de Modo Edición" onClick={() => { setIsEditMode(false); showNotification("Saliste del modo edición", "error"); }} className="p-2 text-gray-400 hover:text-blue-600" title="Salir de Modo Edición"><LogOut size={18} /></button>}
                     </nav>

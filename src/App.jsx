@@ -793,6 +793,7 @@ export default function App() {
       <Header
         handleAdminTrigger={handleAdminTrigger}
         isAdmin={isAdmin}
+        isApproved={isApproved}
         isEditMode={isEditMode}
         setIsEditMode={setIsEditMode}
         signOut={signOut}
@@ -805,6 +806,7 @@ export default function App() {
         isOpen={sidebarOpen}
         setIsOpen={setSidebarOpen}
         isAdmin={isAdmin}
+        isApproved={isApproved}
         handleAdminTrigger={handleAdminTrigger}
       />
 

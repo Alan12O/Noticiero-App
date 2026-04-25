@@ -1,10 +1,13 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { X, Cloud, LogIn, Home, Users } from 'lucide-react';
+import { X, Cloud, LogIn, Home, Users, PlusCircle } from 'lucide-react';
 import { SITE_CONFIG } from '../config/constants';
 
-export default function Sidebar({ isOpen, setIsOpen, isAdmin, handleAdminTrigger }) {
+export default function Sidebar({ isOpen, setIsOpen, isAdmin, isApproved, handleAdminTrigger }) {
     const location = useLocation();
+
+    // Determina si se debe mostrar el botón de Redacción
+    const canShowRedaccion = !SITE_CONFIG.requireLoginToWrite || isApproved;
 
     if (!isOpen) return null;
 
@@ -45,6 +48,17 @@ export default function Sidebar({ isOpen, setIsOpen, isAdmin, handleAdminTrigger
                         <Cloud size={20} />
                         Clima
                     </Link>
+
+                    {canShowRedaccion && (
+                        <Link 
+                            to="/redaccion" 
+                            onClick={() => setIsOpen(false)}
+                            className={`flex items-center gap-3 px-4 py-3 rounded-lg font-medium transition-colors ${location.pathname === '/redaccion' ? `bg-gray-100 ${SITE_CONFIG.colors.primaryText}` : 'text-gray-600 hover:bg-gray-50'}`}
+                        >
+                            <PlusCircle size={20} />
+                            Redacción
+                        </Link>
+                    )}
 
                     {isAdmin && (
                         <Link 
