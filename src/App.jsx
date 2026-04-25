@@ -279,49 +279,56 @@ export default function App() {
     }
   };
 
-  // --- EFECTOS ---
-  useEffect(() => {
-    let unsubscribeUserDoc = null;
+    // --- EFECTOS ---
+    useEffect(() => {
+        let unsubscribeUserDoc = null;
+        let retryTimeout = null;
 
-    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        setCurrentUser(user);
-        
-        // Escuchar datos del usuario en tiempo real desde Firestore
-        unsubscribeUserDoc = onSnapshot(doc(db, 'users', user.uid), (userDoc) => {
-            if (userDoc.exists()) {
-                const userData = userDoc.data();
-                setIsAdmin(userData.role === 'admin');
-                setIsApproved(userData.status === 'approved' || userData.role === 'admin');
+        const listenToUserDoc = (uid) => {
+            if (unsubscribeUserDoc) unsubscribeUserDoc();
+            
+            unsubscribeUserDoc = onSnapshot(doc(db, 'users', uid), (userDoc) => {
+                if (userDoc.exists()) {
+                    const userData = userDoc.data();
+                    setIsAdmin(userData.role === 'admin');
+                    setIsApproved(userData.status === 'approved' || userData.role === 'admin');
+                } else {
+                    setIsAdmin(false);
+                    setIsApproved(false);
+                }
+            }, (error) => {
+                console.error("Error al escuchar datos del usuario (posible bug de caché de Firebase):", error);
+                // No cerramos la sesión inmediatamente. 
+                // Reintentamos reconectar después de 1 segundo para evadir el error de "optimistic update" de Firestore
+                retryTimeout = setTimeout(() => {
+                    listenToUserDoc(uid);
+                }, 1000);
+            });
+        };
+
+        const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+            if (user) {
+                setCurrentUser(user);
+                listenToUserDoc(user.uid);
+                setAuthError(null);
             } else {
+                setCurrentUser(null);
                 setIsAdmin(false);
                 setIsApproved(false);
+                if (unsubscribeUserDoc) {
+                    unsubscribeUserDoc();
+                    unsubscribeUserDoc = null;
+                }
+                if (retryTimeout) clearTimeout(retryTimeout);
             }
-        }, (error) => {
-            console.error("Error al escuchar datos del usuario:", error);
-            setIsAdmin(false);
-            setIsApproved(false);
         });
 
-        setAuthError(null);
-      } else {
-        setCurrentUser(null);
-        setIsAdmin(false);
-        setIsApproved(false);
-        if (unsubscribeUserDoc) {
-            unsubscribeUserDoc();
-            unsubscribeUserDoc = null;
-        }
-      }
-    });
-
-    return () => {
-        unsubscribeAuth();
-        if (unsubscribeUserDoc) {
-            unsubscribeUserDoc();
-        }
-    };
-  }, []);
+        return () => {
+            unsubscribeAuth();
+            if (unsubscribeUserDoc) unsubscribeUserDoc();
+            if (retryTimeout) clearTimeout(retryTimeout);
+        };
+    }, []);
 
   useEffect(() => {
     const fetchArticleFromUrl = async () => {
