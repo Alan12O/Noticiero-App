@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Lock, X, Mail, KeyRound, UserPlus, LogIn, AlertCircle } from 'lucide-react';
 import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
-import { getFirestore, doc, setDoc } from 'firebase/firestore';
+import { getFirestore, doc, setDoc, collection, getDocs, query, limit } from 'firebase/firestore';
 import { SITE_CONFIG } from '../config/constants';
 
 export default function AuthModal({
@@ -68,11 +68,17 @@ export default function AuthModal({
             // --- REGISTRO: PASO 2 — Guardar perfil en Firestore ---
             // Si esto falla por reglas de seguridad, la cuenta de Auth ya fue creada.
             // El usuario podrá iniciar sesión pero necesitará que el admin apruebe su cuenta.
+            let isFirstUser = false;
             try {
+                // Verificar si es la PRIMERA cuenta en toda la plataforma
+                const usersRef = collection(db, 'users');
+                const usersSnapshot = await getDocs(query(usersRef, limit(1)));
+                isFirstUser = usersSnapshot.empty;
+
                 await setDoc(doc(db, 'users', newUser.uid), {
                     email: newUser.email,
-                    role: 'user',
-                    status: 'pending',
+                    role: isFirstUser ? 'admin' : 'user',
+                    status: isFirstUser ? 'approved' : 'pending',
                     createdAt: Date.now()
                 });
             } catch (firestoreError) {
@@ -84,7 +90,11 @@ export default function AuthModal({
 
             // En cualquier caso (con o sin error de Firestore), la cuenta fue creada.
             setShowAuthModal(false);
-            showNotification("¡Cuenta creada! Un administrador revisará tu solicitud para aprobar la publicación.");
+            if (isFirstUser) {
+                showNotification("¡Bienvenido! Al ser el primer usuario, tienes privilegios de Administrador.");
+            } else {
+                showNotification("¡Cuenta creada! Un administrador revisará tu solicitud para aprobar la publicación.");
+            }
             setIsLoading(false);
         }
     };
