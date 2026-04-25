@@ -281,14 +281,14 @@ export default function App() {
 
   // --- EFECTOS ---
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    let unsubscribeUserDoc = null;
+
+    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
       if (user) {
         setCurrentUser(user);
         
-        // Obtener datos del usuario desde Firestore
-        try {
-            const userDoc = await getDoc(doc(db, 'users', user.uid));
-
+        // Escuchar datos del usuario en tiempo real desde Firestore
+        unsubscribeUserDoc = onSnapshot(doc(db, 'users', user.uid), (userDoc) => {
             if (userDoc.exists()) {
                 const userData = userDoc.data();
                 setIsAdmin(userData.role === 'admin');
@@ -297,20 +297,30 @@ export default function App() {
                 setIsAdmin(false);
                 setIsApproved(false);
             }
-        } catch (error) {
-            console.error("Error al obtener datos del usuario:", error);
+        }, (error) => {
+            console.error("Error al escuchar datos del usuario:", error);
             setIsAdmin(false);
             setIsApproved(false);
-        }
+        });
 
         setAuthError(null);
       } else {
         setCurrentUser(null);
         setIsAdmin(false);
         setIsApproved(false);
+        if (unsubscribeUserDoc) {
+            unsubscribeUserDoc();
+            unsubscribeUserDoc = null;
+        }
       }
     });
-    return () => unsubscribe();
+
+    return () => {
+        unsubscribeAuth();
+        if (unsubscribeUserDoc) {
+            unsubscribeUserDoc();
+        }
+    };
   }, []);
 
   useEffect(() => {
