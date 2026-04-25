@@ -29,7 +29,24 @@ export default function AuthModal({
         if (isLogin) {
             // --- INICIO DE SESIÓN ---
             try {
-                await signInWithEmailAndPassword(auth, email, password);
+                const userCred = await signInWithEmailAndPassword(auth, email, password);
+                
+                // Verificar si el documento del usuario aún existe en la base de datos (Firestore)
+                // por si fue borrado manualmente
+                const { getDoc } = await import('firebase/firestore');
+                const userDocRef = doc(db, 'users', userCred.user.uid);
+                const userDocSnap = await getDoc(userDocRef);
+                
+                if (!userDocSnap.exists()) {
+                    // Si el usuario existe en Auth pero fue borrado de la base de datos, lo recreamos
+                    await setDoc(userDocRef, {
+                        email: userCred.user.email,
+                        role: 'user', // Por seguridad se recrea como usuario normal
+                        status: 'pending',
+                        createdAt: Date.now()
+                    });
+                }
+
                 setShowAuthModal(false);
                 showNotification("Sesión iniciada correctamente");
             } catch (error) {
