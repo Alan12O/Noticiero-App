@@ -52,13 +52,56 @@ El proyecto utiliza **Firebase** (Auth, Firestore y Storage). Debes configurar t
 1. Crea un proyecto en la [Consola de Firebase](https://console.firebase.google.com/).
 2. Habilita **Authentication** (Email/Contraseña).
 3. Habilita **Firestore Database** y **Storage**.
-4. Copia las credenciales de tu proyecto y agrégalas en `src/firebase.js`.
+4. Copia las credenciales de tu proyecto y agrégalas a tus variables de entorno (`.env`).
 
 **Colecciones principales en Firestore:**
 - `noticias`: Almacena los artículos y comentarios.
 - `users`: Registros de los usuarios (`role` puede ser `admin` o `user`, y `status` `pending` o `approved`).
 - `config`: Contiene el documento `general` para configuraciones dinámicas.
     - Ejemplo: `requireAuthToPost: true` determina si los usuarios requieren estar aprobados para publicar.
+
+### ⚠️ Reglas de Seguridad de Firestore (Obligatorio)
+
+Para que el registro de usuarios y el sistema de publicación funcionen correctamente, debes configurar las reglas de seguridad en tu proyecto de Firebase.
+
+Ve a **Firestore Database → Pestaña "Reglas"** y reemplaza el contenido con lo siguiente:
+
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Colección de usuarios: solo el propio usuario puede escribir su perfil.
+    // El admin puede leer/escribir cualquier perfil.
+    match /users/{userId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && (
+        request.auth.uid == userId ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    // Noticias: cualquiera puede leer. Solo usuarios aprobados pueden escribir.
+    match /noticias/{noticiaId} {
+      allow read: if true;
+      allow write: if request.auth != null && (
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved' ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+      );
+    }
+
+    // Configuración global: solo el admin puede modificarla.
+    match /config/{document=**} {
+      allow read: if true;
+      allow write: if request.auth != null &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+  }
+}
+```
+
+Haz clic en **Publicar** para aplicar las reglas.
 
 ## Comandos Útiles
 

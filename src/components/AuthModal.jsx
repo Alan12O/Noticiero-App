@@ -26,45 +26,65 @@ export default function AuthModal({
         const auth = getAuth();
         const db = getFirestore();
 
-        try {
-            if (isLogin) {
-                // Iniciar Sesión
+        if (isLogin) {
+            // --- INICIO DE SESIÓN ---
+            try {
                 await signInWithEmailAndPassword(auth, email, password);
                 setShowAuthModal(false);
                 showNotification("Sesión iniciada correctamente");
-            } else {
-                // Registrarse
-                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-                const user = userCredential.user;
-                
-                // Guardar datos en Firestore
-                await setDoc(doc(db, 'users', user.uid), {
-                    email: user.email,
-                    role: 'user',
-                    status: 'pending', // Requiere aprobación del admin
-                    createdAt: Date.now()
-                });
-                
-                setShowAuthModal(false);
-                showNotification("Registro exitoso. Espera la aprobación de un administrador para publicar.");
-            }
-        } catch (error) {
-            console.error("Error de autenticación completo:", error);
-            
-            // Si el error es de permisos de Firestore, el registro en Auth SÍ funcionó.
-            // Esto pasa cuando es el primer usuario y las reglas bloquean la escritura.
-            if (error.code === 'permission-denied') {
-                setShowAuthModal(false);
-                showNotification("Registro exitoso. Espera la aprobación de un administrador para publicar.");
+            } catch (error) {
+                console.error("Error al iniciar sesión:", error.code, error.message);
+                if (error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') {
+                    setAuthError('Correo o contraseña incorrectos.');
+                } else if (error.code === 'auth/too-many-requests') {
+                    setAuthError('Demasiados intentos. Espera unos minutos e intenta de nuevo.');
+                } else {
+                    setAuthError(`Error al iniciar sesión: ${error.message}`);
+                }
+            } finally {
                 setIsLoading(false);
-                return;
+            }
+        } else {
+            // --- REGISTRO: PASO 1 — Crear cuenta en Firebase Auth ---
+            let newUser = null;
+            try {
+                const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                newUser = userCredential.user;
+            } catch (error) {
+                console.error("Error al crear cuenta:", error.code, error.message);
+                if (error.code === 'auth/email-already-in-use') {
+                    setAuthError('Este correo ya está registrado. Intenta iniciar sesión.');
+                } else if (error.code === 'auth/weak-password') {
+                    setAuthError('La contraseña debe tener al menos 6 caracteres.');
+                } else if (error.code === 'auth/invalid-email') {
+                    setAuthError('El correo electrónico no es válido.');
+                } else {
+                    setAuthError(`No se pudo crear la cuenta: ${error.message}`);
+                }
+                setIsLoading(false);
+                return; // Detener aquí, no continuar
             }
 
-            if (error.code === 'auth/email-already-in-use') setAuthError('Este correo ya está registrado.');
-            else if (error.code === 'auth/wrong-password' || error.code === 'auth/user-not-found' || error.code === 'auth/invalid-credential') setAuthError('Credenciales incorrectas.');
-            else if (error.code === 'auth/weak-password') setAuthError('La contraseña debe tener al menos 6 caracteres.');
-            else setAuthError(`Error: ${error.message}`);
-        } finally {
+            // --- REGISTRO: PASO 2 — Guardar perfil en Firestore ---
+            // Si esto falla por reglas de seguridad, la cuenta de Auth ya fue creada.
+            // El usuario podrá iniciar sesión pero necesitará que el admin apruebe su cuenta.
+            try {
+                await setDoc(doc(db, 'users', newUser.uid), {
+                    email: newUser.email,
+                    role: 'user',
+                    status: 'pending',
+                    createdAt: Date.now()
+                });
+            } catch (firestoreError) {
+                // El perfil no se guardó, pero la cuenta SÍ existe.
+                // El admin deberá crear el documento manualmente desde la consola.
+                console.warn("Cuenta creada, pero no se pudo guardar el perfil en Firestore:", firestoreError.code);
+                console.warn("El admin debe crear manualmente el documento en Firestore > users > " + newUser.uid);
+            }
+
+            // En cualquier caso (con o sin error de Firestore), la cuenta fue creada.
+            setShowAuthModal(false);
+            showNotification("¡Cuenta creada! Un administrador revisará tu solicitud para aprobar la publicación.");
             setIsLoading(false);
         }
     };
