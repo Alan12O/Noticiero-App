@@ -33,6 +33,18 @@ export const SITE_CONFIG = {
 
 Los colores utilizan las clases de utilidad de [Tailwind CSS](https://tailwindcss.com/). Puedes usar la paleta de colores de Tailwind para definir la identidad de tu marca.
 
+### Configuración del Primer Administrador
+
+El sistema está diseñado con máxima seguridad. Al registrarte por primera vez, tu cuenta será creada como "Usuario Pendiente".
+Para obtener privilegios de Administrador y aprobar a otros usuarios, sigue estos pasos:
+
+1. Regístrate en la aplicación desde el modal de Login/Registro.
+2. Ve a la consola de [Firebase Firestore](https://console.firebase.google.com/).
+3. Navega a la colección `users` y busca el documento correspondiente a tu UID.
+4. Cambia el campo `role` de `"user"` a `"admin"`.
+5. Cambia el campo `status` de `"pending"` a `"approved"`.
+6. Recarga la página web. Ahora tendrás acceso a la sección de **Gestión de Usuarios** en el menú lateral para aprobar fácilmente a futuros editores sin tocar la base de datos.
+
 ## Despliegue y Base de Datos (Firebase)
 
 El proyecto utiliza **Firebase** (Auth, Firestore y Storage). Debes configurar tu propio proyecto en Firebase:
