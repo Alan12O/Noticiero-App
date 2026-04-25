@@ -288,16 +288,21 @@ export default function App() {
         // Obtener datos del usuario desde Firestore
         try {
             const userDoc = await getDoc(doc(db, 'users', user.uid));
+            let finalIsAdmin = user.email === "admin@ntrzacatecas.com";
+            let finalIsApproved = finalIsAdmin;
+
             if (userDoc.exists()) {
                 const userData = userDoc.data();
-                setIsAdmin(userData.role === 'admin');
-                setIsApproved(userData.status === 'approved' || userData.role === 'admin');
-            } else {
-                setIsAdmin(false);
-                setIsApproved(false);
+                if (userData.role === 'admin') finalIsAdmin = true;
+                if (userData.status === 'approved') finalIsApproved = true;
             }
+            
+            setIsAdmin(finalIsAdmin);
+            setIsApproved(finalIsApproved || finalIsAdmin);
         } catch (error) {
             console.error("Error al obtener datos del usuario:", error);
+            setIsAdmin(user.email === "admin@ntrzacatecas.com");
+            setIsApproved(user.email === "admin@ntrzacatecas.com");
         }
 
         setAuthError(null);
