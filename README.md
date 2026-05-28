@@ -78,11 +78,20 @@ service cloud.firestore {
       );
     }
 
-    // Noticias: cualquiera puede leer. Solo usuarios aprobados pueden escribir.
+    // Noticias: cualquiera puede leer. Solo usuarios aprobados pueden crear, a menos que la publicación anónima esté habilitada globalmente.
     match /noticias/{noticiaId} {
       allow read: if true;
-      allow write: if request.auth != null && (
-        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved' ||
+      allow create: if (
+        !get(/databases/$(database)/documents/config/general).data.keys().hasAll(['requireAuthToPost']) ||
+        get(/databases/$(database)/documents/config/general).data.requireAuthToPost == false
+      ) || (
+        request.auth != null && (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.status == 'approved' ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        )
+      );
+      allow update, delete: if request.auth != null && (
+        resource.data.creatorId == request.auth.uid ||
         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
       );
     }

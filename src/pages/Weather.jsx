@@ -49,7 +49,7 @@ export default function Weather() {
         );
     }
 
-    const { current, daily, hourly } = weatherData;
+    const { current, daily } = weatherData;
 
     // Diccionario básico de códigos WMO a texto e íconos
     const getWeatherDescription = (code) => {

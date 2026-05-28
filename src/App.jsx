@@ -13,7 +13,7 @@ import {
   getFirestore, collection, addDoc, onSnapshot, getDocs, startAfter,
   deleteDoc, doc, updateDoc, arrayUnion, arrayRemove, query, orderBy, limit, getDoc
 } from "firebase/firestore";
-import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, signInAnonymously } from "firebase/auth";
+import { getAuth, signOut, onAuthStateChanged, signInAnonymously } from "firebase/auth";
 
 // --- IMPORTACIÓN DE PÁGINAS Y COMPONENTES ---
 import Terms from './pages/Terms';
@@ -306,15 +306,20 @@ export default function App() {
             });
         };
 
-        const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+        const unsubscribeAuth = onAuthStateChanged(auth, async (user) => {
             if (user) {
                 setCurrentUser(user);
                 listenToUserDoc(user.uid);
                 setAuthError(null);
             } else {
-                setCurrentUser(null);
-                setIsAdmin(false);
-                setIsApproved(false);
+                try {
+                    await signInAnonymously(auth);
+                } catch (error) {
+                    console.error("Error al iniciar sesión anónima:", error);
+                    setCurrentUser(null);
+                    setIsAdmin(false);
+                    setIsApproved(false);
+                }
                 if (unsubscribeUserDoc) {
                     unsubscribeUserDoc();
                     unsubscribeUserDoc = null;
